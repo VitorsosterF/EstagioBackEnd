@@ -26,14 +26,17 @@ public class NotificacaoService {
     private final NotificacaoRepository notificacaoRepository;
     private final ObraRepository obraRepository;
     private final TemplateRepository templateRepository;
+    private final WhatsAppService whatsAppService;
     private static final Pattern PADRAO_VARIAVEL = Pattern.compile("\\{(\\w+)\\}");
 
     public NotificacaoService(NotificacaoRepository notificacaoRepository,
                                ObraRepository obraRepository,
-                               TemplateRepository templateRepository) {
+                               TemplateRepository templateRepository,
+                               WhatsAppService whatsAppService) {
         this.notificacaoRepository = notificacaoRepository;
         this.obraRepository = obraRepository;
         this.templateRepository = templateRepository;
+        this.whatsAppService = whatsAppService;
     }
 
     // Substitui as variáveis {chave} do corpo do template pelos dados da obra.
@@ -62,6 +65,20 @@ public class NotificacaoService {
         return resultado.toString();
     }
 
+    // Dispara o envio por WhatsApp apenas quando o template é desse tipo; e-mail
+    // (ou qualquer outro tipo) continua só registrado no banco. Nunca interrompe
+    // o fluxo — a notificação já foi gravada quando isto roda.
+    private void enviarSeWhatsApp(Template template, Obra obra, Notificacao notificacao) {
+        if (!"WhatsApp".equalsIgnoreCase(template.getTipo())) {
+            return;
+        }
+        Usuario cliente = obra.getCliente();
+        if (cliente == null) {
+            return;
+        }
+        whatsAppService.enviar(cliente.getTelefone(), notificacao.getMensagem());
+    }
+
     // Disparada pelo ObraService quando o status de uma obra muda.
     // Só envia se houver um template marcado como padrão de notificação de status.
     public void criarNotificacaoAutomatica(Obra obra) {
@@ -78,6 +95,7 @@ public class NotificacaoService {
         notificacao.setTemplate(template);
         notificacao.setMensagem(montarMensagem(template, obra));
         notificacaoRepository.save(notificacao);
+        enviarSeWhatsApp(template, obra, notificacao);
     }
 
     // Envio manual, feito pelo admin escolhendo obra + template.
@@ -95,7 +113,9 @@ public class NotificacaoService {
         notificacao.setObra(obra);
         notificacao.setTemplate(template);
         notificacao.setMensagem(montarMensagem(template, obra));
-        return Optional.of(notificacaoRepository.save(notificacao));
+        Notificacao salva = notificacaoRepository.save(notificacao);
+        enviarSeWhatsApp(template, obra, salva);
+        return Optional.of(salva);
     }
 
     public List<Notificacao> listarTodas() {

@@ -30,6 +30,11 @@ public class Usuario
     @Column(nullable = false)
     private String perfil;
 
+    // Telefone (com DDD) para envio de WhatsApp. Nullable porque admins não
+    // recebem notificação; obrigatório para clientes é validado no controller.
+    @Column
+    private String telefone;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -51,4 +56,7 @@ public class Usuario
 
     public String getPerfil() { return perfil; }
     public void setPerfil(String perfil) { this.perfil = perfil; }
+
+    public String getTelefone() { return telefone; }
+    public void setTelefone(String telefone) { this.telefone = telefone; }
 }

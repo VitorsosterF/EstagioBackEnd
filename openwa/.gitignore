@@ -1,0 +1,7 @@
+# Sessão/autenticação do WhatsApp — NUNCA versionar (dá acesso à conta logada).
+*.data.json
+_IGNORE_*/
+session/
+.wwebjs_auth/
+node_modules/
+*.log

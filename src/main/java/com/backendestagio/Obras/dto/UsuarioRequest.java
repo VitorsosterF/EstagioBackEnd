@@ -6,6 +6,7 @@ public class UsuarioRequest {
     private String email;
     private String senha;
     private String perfil;
+    private String telefone;
 
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }
@@ -21,4 +22,7 @@ public class UsuarioRequest {
 
     public String getPerfil() { return perfil; }
     public void setPerfil(String perfil) { this.perfil = perfil; }
+
+    public String getTelefone() { return telefone; }
+    public void setTelefone(String telefone) { this.telefone = telefone; }
 }

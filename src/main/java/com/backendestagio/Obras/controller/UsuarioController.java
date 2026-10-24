@@ -43,6 +43,10 @@ public class UsuarioController
                 request.getPerfil() == null || request.getPerfil().isBlank()) {
             return ResponseEntity.badRequest().body("Campos obrigatórios não preenchidos.");
         }
+        if ("Cliente".equalsIgnoreCase(request.getPerfil()) &&
+                (request.getTelefone() == null || request.getTelefone().isBlank())) {
+            return ResponseEntity.badRequest().body("Telefone é obrigatório para clientes (envio de WhatsApp).");
+        }
 
         return usuarioService.criarUsuario(request)
                 .map(erro -> ResponseEntity.status(409).body(erro))
@@ -53,6 +57,11 @@ public class UsuarioController
     public ResponseEntity<?> atualizar(Authentication authentication, @PathVariable Long id, @RequestBody UsuarioRequest request) {
         ResponseEntity<String> negado = autenticacaoHelper.exigirAdmin(authentication);
         if (negado != null) return negado;
+
+        if ("Cliente".equalsIgnoreCase(request.getPerfil()) &&
+                (request.getTelefone() == null || request.getTelefone().isBlank())) {
+            return ResponseEntity.badRequest().body("Telefone é obrigatório para clientes (envio de WhatsApp).");
+        }
 
         return usuarioService.atualizarUsuario(id, request)
                 .<ResponseEntity<?>>map(ResponseEntity::ok)

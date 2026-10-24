@@ -40,6 +40,7 @@ public class UsuarioService {
         usuario.setEmail(request.getEmail());
         usuario.setSenha(passwordEncoder.encode(request.getSenha()));
         usuario.setPerfil(request.getPerfil());
+        usuario.setTelefone(request.getTelefone());
         usuarioRepository.save(usuario);
         return Optional.empty();
     }
@@ -51,6 +52,7 @@ public class UsuarioService {
             usuario.setSobrenome(request.getSobrenome());
             usuario.setEmail(request.getEmail());
             usuario.setPerfil(request.getPerfil());
+            usuario.setTelefone(request.getTelefone());
 
             if (request.getSenha() != null && !request.getSenha().isBlank()) {
                 usuario.setSenha(passwordEncoder.encode(request.getSenha()));
