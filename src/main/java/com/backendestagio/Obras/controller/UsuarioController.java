@@ -1,33 +1,41 @@
 package com.backendestagio.Obras.controller;
 
+import com.backendestagio.Obras.config.AutenticacaoHelper;
 import com.backendestagio.Obras.dto.UsuarioRequest;
 import com.backendestagio.Obras.model.Usuario;
 import com.backendestagio.Obras.service.UsuarioService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
+// Gestão de usuários é exclusiva do admin — nenhuma ação aqui é liberada ao cliente.
 @RestController
 @RequestMapping("/usuarios")
 @CrossOrigin(origins = "http://localhost:5173")
 public class UsuarioController
 {
     private final UsuarioService usuarioService;
+    private final AutenticacaoHelper autenticacaoHelper;
 
-    public UsuarioController(UsuarioService usuarioService)
+    public UsuarioController(UsuarioService usuarioService, AutenticacaoHelper autenticacaoHelper)
     {
         this.usuarioService = usuarioService;
+        this.autenticacaoHelper = autenticacaoHelper;
     }
 
     @GetMapping
-    public List<Usuario> listar()
+    public ResponseEntity<?> listar(Authentication authentication)
     {
-        return usuarioService.listarTodos();
+        ResponseEntity<String> negado = autenticacaoHelper.exigirAdmin(authentication);
+        if (negado != null) return negado;
+        return ResponseEntity.ok(usuarioService.listarTodos());
     }
 
     @PostMapping
-    public ResponseEntity<?> criar(@RequestBody UsuarioRequest request) {
+    public ResponseEntity<?> criar(Authentication authentication, @RequestBody UsuarioRequest request) {
+        ResponseEntity<String> negado = autenticacaoHelper.exigirAdmin(authentication);
+        if (negado != null) return negado;
+
         if (request.getNome() == null || request.getNome().isBlank() ||
                 request.getSobrenome() == null || request.getSobrenome().isBlank() ||
                 request.getEmail() == null || request.getEmail().isBlank() ||
@@ -42,14 +50,20 @@ public class UsuarioController
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Usuario> atualizar(@PathVariable Long id, @RequestBody UsuarioRequest request) {
+    public ResponseEntity<?> atualizar(Authentication authentication, @PathVariable Long id, @RequestBody UsuarioRequest request) {
+        ResponseEntity<String> negado = autenticacaoHelper.exigirAdmin(authentication);
+        if (negado != null) return negado;
+
         return usuarioService.atualizarUsuario(id, request)
-                .map(ResponseEntity::ok)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deletar(@PathVariable Long id) {
+    public ResponseEntity<?> deletar(Authentication authentication, @PathVariable Long id) {
+        ResponseEntity<String> negado = autenticacaoHelper.exigirAdmin(authentication);
+        if (negado != null) return negado;
+
         try {
             if (usuarioService.deletarUsuario(id)) {
                 return ResponseEntity.ok().build();

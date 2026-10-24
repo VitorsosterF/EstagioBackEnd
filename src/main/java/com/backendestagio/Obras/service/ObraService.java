@@ -37,6 +37,11 @@ public class ObraService
         return obraRepository.findAll();
     }
 
+    public List<Obra> listarPorCliente(Long clienteId)
+    {
+        return obraRepository.findByClienteId(clienteId);
+    }
+
     public Optional<Obra> buscarPorId(Long id)
     {
         return obraRepository.findById(id);
