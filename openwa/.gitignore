@@ -3,5 +3,6 @@
 _IGNORE_*/
 session/
 .wwebjs_auth/
+.open-wa/
 node_modules/
 *.log
