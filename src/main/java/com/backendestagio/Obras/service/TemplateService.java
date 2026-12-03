@@ -1,6 +1,7 @@
 package com.backendestagio.Obras.service;
 
 import com.backendestagio.Obras.model.Template;
+import com.backendestagio.Obras.repository.NotificacaoRepository;
 import com.backendestagio.Obras.repository.TemplateRepository;
 import org.springframework.stereotype.Service;
 
@@ -14,10 +15,12 @@ import java.util.LinkedHashSet;
 public class TemplateService {
 
     private final TemplateRepository templateRepository;
+    private final NotificacaoRepository notificacaoRepository;
     private static final Pattern PADRAO_VARIAVEL = Pattern.compile("\\{(\\w+)\\}");
 
-    public TemplateService(TemplateRepository templateRepository) {
+    public TemplateService(TemplateRepository templateRepository, NotificacaoRepository notificacaoRepository) {
         this.templateRepository = templateRepository;
+        this.notificacaoRepository = notificacaoRepository;
     }
 
     private String extrairVariaveis(String corpo) {
@@ -69,8 +72,13 @@ public class TemplateService {
         });
     }
 
+    // Mesmo tratamento da obra: notificação guarda FK para o template, então ele
+    // só pode ser excluído depois que as notificações que o usam forem removidas.
     public boolean deletar(Long id) {
         return templateRepository.findById(id).map(template -> {
+            if (notificacaoRepository.existsByTemplateId(id)) {
+                throw new IllegalStateException("Template possui notificações associadas e não pode ser excluído.");
+            }
             templateRepository.delete(template);
             return true;
         }).orElse(false);

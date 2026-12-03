@@ -71,13 +71,8 @@ public class ObraController {
 
         ObraRequest obra = objectMapper.readValue(obraJson, ObraRequest.class);
 
-        // Complemento é opcional na model (Obra.complemento não é @Column(nullable = false)),
-        // então não pode ser exigido aqui.
-        if (obra.getNome() == null || obra.getNome().isBlank() ||
-                obra.getRua() == null || obra.getRua().isBlank() ||
-                obra.getNumero() == null || obra.getNumero().isBlank() ||
-                obra.getClienteId() == null ||
-                obra.getStatus() == null || obra.getStatus().isBlank()) {
+        // Status não é exigido na criação: o service sempre começa em "Não iniciada".
+        if (faltaCampoObrigatorio(obra)) {
             return ResponseEntity.badRequest().body("Campos obrigatórios não preenchidos.");
         }
 
@@ -101,13 +96,29 @@ public class ObraController {
 
         ObraRequest obraAtualizada = objectMapper.readValue(obraJson, ObraRequest.class);
 
+        if (faltaCampoObrigatorio(obraAtualizada) ||
+                obraAtualizada.getStatus() == null || obraAtualizada.getStatus().isBlank()) {
+            return ResponseEntity.badRequest().body("Campos obrigatórios não preenchidos.");
+        }
+
         try {
             return obraService.atualizar(id, obraAtualizada, imagem)
-                    .map(ResponseEntity::ok)
+                    .<ResponseEntity<?>>map(ResponseEntity::ok)
                     .orElse(ResponseEntity.notFound().build());
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(e.getMessage());
         }
+    }
+
+    // Complemento e descrição são opcionais na model, então não entram aqui.
+    private boolean faltaCampoObrigatorio(ObraRequest obra)
+    {
+        return obra.getNome() == null || obra.getNome().isBlank() ||
+                obra.getRua() == null || obra.getRua().isBlank() ||
+                obra.getNumero() == null || obra.getNumero().isBlank() ||
+                obra.getClienteId() == null;
     }
 
     @DeleteMapping("/{id}")

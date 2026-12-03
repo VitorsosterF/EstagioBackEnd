@@ -11,11 +11,25 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class ObraService
 {
+    public static final String STATUS_INICIAL = "Não iniciada";
+
+    // Regra do diagrama de estados: toda obra nasce "Não iniciada", passa para
+    // "Em andamento", pode alternar com "Pausada" quantas vezes precisar e, uma
+    // vez "Concluída", não muda mais de status.
+    private static final Map<String, Set<String>> TRANSICOES_PERMITIDAS = Map.of(
+            "Não iniciada", Set.of("Em andamento"),
+            "Em andamento", Set.of("Pausada", "Concluída"),
+            "Pausada", Set.of("Em andamento"),
+            "Concluída", Set.of()
+    );
+
     private final ObraRepository obraRepository;
     private final UsuarioRepository usuarioRepository;
     private final FileStorageService fileStorageService;
@@ -57,7 +71,8 @@ public class ObraService
         obra.setNumero(request.getNumero());
         obra.setComplemento(request.getComplemento());
         obra.setCliente(cliente);
-        obra.setStatus(request.getStatus());
+        // Status informado na criação é ignorado: toda obra nasce "Não iniciada".
+        obra.setStatus(STATUS_INICIAL);
         obra.setDescricao(request.getDescricao());
 
         if (imagem != null && !imagem.isEmpty()) {
@@ -71,6 +86,7 @@ public class ObraService
         return obraRepository.findById(id).map(obra -> {
             Usuario cliente = buscarCliente(request.getClienteId());
             String statusAnterior = obra.getStatus();
+            validarTransicao(statusAnterior, request.getStatus());
 
             obra.setNome(request.getNome());
             obra.setRua(request.getRua());
@@ -113,9 +129,30 @@ public class ObraService
         }).orElse(false);
     }
 
+    // Status desconhecido é erro de dado (400); transição fora da regra é
+    // conflito com o estado atual da obra (409). Manter o status é sempre válido.
+    private void validarTransicao(String statusAnterior, String novoStatus)
+    {
+        if (!TRANSICOES_PERMITIDAS.containsKey(novoStatus)) {
+            throw new IllegalArgumentException("Status inválido: " + novoStatus + ".");
+        }
+        if (novoStatus.equals(statusAnterior)) {
+            return;
+        }
+        Set<String> permitidos = TRANSICOES_PERMITIDAS.getOrDefault(statusAnterior, Set.of());
+        if (!permitidos.contains(novoStatus)) {
+            throw new IllegalStateException("Transição de status não permitida: de \"" + statusAnterior +
+                    "\" para \"" + novoStatus + "\".");
+        }
+    }
+
     private Usuario buscarCliente(Long clienteId)
     {
-        return usuarioRepository.findById(clienteId)
+        Usuario usuario = usuarioRepository.findById(clienteId)
                 .orElseThrow(() -> new IllegalArgumentException("Cliente informado não existe."));
+        if (!"Cliente".equalsIgnoreCase(usuario.getPerfil())) {
+            throw new IllegalArgumentException("O usuário informado não tem perfil Cliente.");
+        }
+        return usuario;
     }
 }

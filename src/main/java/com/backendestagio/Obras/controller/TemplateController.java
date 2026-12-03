@@ -44,9 +44,7 @@ public class TemplateController {
         ResponseEntity<String> negado = autenticacaoHelper.exigirAdmin(authentication);
         if (negado != null) return negado;
 
-        if (template.getTitulo() == null || template.getTitulo().isBlank() ||
-                template.getTipo() == null || template.getTipo().isBlank() ||
-                template.getCorpo() == null || template.getCorpo().isBlank()) {
+        if (faltaCampoObrigatorio(template)) {
             return ResponseEntity.badRequest().body("Campos obrigatórios não preenchidos.");
         }
         return ResponseEntity.ok(templateService.criar(template));
@@ -57,6 +55,9 @@ public class TemplateController {
         ResponseEntity<String> negado = autenticacaoHelper.exigirAdmin(authentication);
         if (negado != null) return negado;
 
+        if (faltaCampoObrigatorio(templateAtualizado)) {
+            return ResponseEntity.badRequest().body("Campos obrigatórios não preenchidos.");
+        }
         return templateService.atualizar(id, templateAtualizado)
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -67,9 +68,19 @@ public class TemplateController {
         ResponseEntity<String> negado = autenticacaoHelper.exigirAdmin(authentication);
         if (negado != null) return negado;
 
-        if (templateService.deletar(id)) {
-            return ResponseEntity.ok().build();
+        try {
+            if (templateService.deletar(id)) {
+                return ResponseEntity.ok().build();
+            }
+            return ResponseEntity.notFound().build();
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(e.getMessage());
         }
-        return ResponseEntity.notFound().build();
+    }
+
+    private boolean faltaCampoObrigatorio(Template template) {
+        return template.getTitulo() == null || template.getTitulo().isBlank() ||
+                template.getTipo() == null || template.getTipo().isBlank() ||
+                template.getCorpo() == null || template.getCorpo().isBlank();
     }
 }
