@@ -3,6 +3,7 @@ package com.backendestagio.Obras.controller;
 import com.backendestagio.Obras.config.AutenticacaoHelper;
 import com.backendestagio.Obras.model.Template;
 import com.backendestagio.Obras.service.TemplateService;
+import com.backendestagio.Obras.validacao.Validador;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -44,9 +45,10 @@ public class TemplateController {
         ResponseEntity<String> negado = autenticacaoHelper.exigirAdmin(authentication);
         if (negado != null) return negado;
 
-        if (faltaCampoObrigatorio(template)) {
-            return ResponseEntity.badRequest().body("Campos obrigatórios não preenchidos.");
-        }
+        String erro = Validador.validarTemplate(template);
+        if (erro != null) return ResponseEntity.badRequest().body(erro);
+        // POST sempre cria: um id vindo no corpo faria o save() sobrescrever outro template.
+        template.setId(null);
         return ResponseEntity.ok(templateService.criar(template));
     }
 
@@ -55,9 +57,8 @@ public class TemplateController {
         ResponseEntity<String> negado = autenticacaoHelper.exigirAdmin(authentication);
         if (negado != null) return negado;
 
-        if (faltaCampoObrigatorio(templateAtualizado)) {
-            return ResponseEntity.badRequest().body("Campos obrigatórios não preenchidos.");
-        }
+        String erro = Validador.validarTemplate(templateAtualizado);
+        if (erro != null) return ResponseEntity.badRequest().body(erro);
         return templateService.atualizar(id, templateAtualizado)
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -78,9 +79,4 @@ public class TemplateController {
         }
     }
 
-    private boolean faltaCampoObrigatorio(Template template) {
-        return template.getTitulo() == null || template.getTitulo().isBlank() ||
-                template.getTipo() == null || template.getTipo().isBlank() ||
-                template.getCorpo() == null || template.getCorpo().isBlank();
-    }
 }

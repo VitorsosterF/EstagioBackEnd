@@ -45,6 +45,14 @@ public class UsuarioService {
         return Optional.empty();
     }
 
+    // No PUT, o e-mail pode ser o do próprio usuário, mas não o de outro.
+    public boolean emailEmUsoPorOutro(String email, Long id)
+    {
+        return usuarioRepository.findByEmail(email)
+                .map(existente -> !existente.getId().equals(id))
+                .orElse(false);
+    }
+
     public Optional<Usuario> atualizarUsuario(Long id, UsuarioRequest request)
     {
         return usuarioRepository.findById(id).map(usuario -> {

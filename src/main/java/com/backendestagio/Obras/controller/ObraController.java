@@ -5,6 +5,7 @@ import com.backendestagio.Obras.dto.ObraRequest;
 import com.backendestagio.Obras.model.Obra;
 import com.backendestagio.Obras.model.Usuario;
 import com.backendestagio.Obras.service.ObraService;
+import com.backendestagio.Obras.validacao.Validador;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -72,9 +73,8 @@ public class ObraController {
         ObraRequest obra = objectMapper.readValue(obraJson, ObraRequest.class);
 
         // Status não é exigido na criação: o service sempre começa em "Não iniciada".
-        if (faltaCampoObrigatorio(obra)) {
-            return ResponseEntity.badRequest().body("Campos obrigatórios não preenchidos.");
-        }
+        String erro = validar(obra, imagem);
+        if (erro != null) return ResponseEntity.badRequest().body(erro);
 
         try {
             return ResponseEntity.ok(obraService.criar(obra, imagem));
@@ -96,10 +96,11 @@ public class ObraController {
 
         ObraRequest obraAtualizada = objectMapper.readValue(obraJson, ObraRequest.class);
 
-        if (faltaCampoObrigatorio(obraAtualizada) ||
-                obraAtualizada.getStatus() == null || obraAtualizada.getStatus().isBlank()) {
-            return ResponseEntity.badRequest().body("Campos obrigatórios não preenchidos.");
+        String erro = validar(obraAtualizada, imagem);
+        if (erro == null && (obraAtualizada.getStatus() == null || obraAtualizada.getStatus().isBlank())) {
+            erro = "Selecione o status.";
         }
+        if (erro != null) return ResponseEntity.badRequest().body(erro);
 
         try {
             return obraService.atualizar(id, obraAtualizada, imagem)
@@ -112,13 +113,11 @@ public class ObraController {
         }
     }
 
-    // Complemento e descrição são opcionais na model, então não entram aqui.
-    private boolean faltaCampoObrigatorio(ObraRequest obra)
+    // Formato dos campos (mesmas regras na criação e na edição) + arquivo de imagem.
+    private String validar(ObraRequest obra, MultipartFile imagem)
     {
-        return obra.getNome() == null || obra.getNome().isBlank() ||
-                obra.getRua() == null || obra.getRua().isBlank() ||
-                obra.getNumero() == null || obra.getNumero().isBlank() ||
-                obra.getClienteId() == null;
+        String erro = Validador.validarObra(obra);
+        return erro != null ? erro : Validador.validarImagem(imagem);
     }
 
     @DeleteMapping("/{id}")
